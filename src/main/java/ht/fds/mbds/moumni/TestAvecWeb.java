@@ -13,14 +13,13 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.embedding.onnx.allminilml6v2.AllMiniLmL6V2EmbeddingModel;
 import dev.langchain4j.model.google.genai.GoogleGenAiChatModel;
-import dev.langchain4j.model.input.PromptTemplate;
 import dev.langchain4j.model.output.Response;
 import dev.langchain4j.rag.DefaultRetrievalAugmentor;
 import dev.langchain4j.rag.RetrievalAugmentor;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;
 import dev.langchain4j.rag.content.retriever.EmbeddingStoreContentRetriever;
 import dev.langchain4j.rag.content.retriever.WebSearchContentRetriever;
-import dev.langchain4j.rag.query.router.DefaultQueryRouter;
+import dev.langchain4j.rag.query.router.LanguageModelQueryRouter;
 import dev.langchain4j.rag.query.router.QueryRouter;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.store.embedding.EmbeddingStore;
@@ -28,7 +27,9 @@ import dev.langchain4j.store.embedding.inmemory.InMemoryEmbeddingStore;
 import dev.langchain4j.web.search.WebSearchEngine;
 import dev.langchain4j.web.search.tavily.TavilyWebSearchEngine;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 public class TestAvecWeb {
@@ -68,7 +69,17 @@ public class TestAvecWeb {
                 .webSearchEngine(moteurWeb)
                 .build();
 
-        QueryRouter queryRouter = new DefaultQueryRouter(recuperateurPdf, recuperateurWeb);
+        // Première version : la question était envoyée aux deux récupérateurs.
+        // QueryRouter queryRouter = new DefaultQueryRouter(recuperateurPdf, recuperateurWeb);
+
+        Map<ContentRetriever, String> descriptions = new HashMap<>();
+        descriptions.put(recuperateurPdf,
+                "Support de cours sur le fine-tuning, le RAG et leur utilisation avec LangChain4j.");
+        descriptions.put(recuperateurWeb,
+                "Recherche sur le Web pour les événements récents, les informations "
+                        + "à jour et les questions extérieures au support de cours.");
+
+        QueryRouter queryRouter = new LanguageModelQueryRouter(modele, descriptions);
 
         RetrievalAugmentor retrievalAugmentor = DefaultRetrievalAugmentor.builder()
                 .queryRouter(queryRouter)
